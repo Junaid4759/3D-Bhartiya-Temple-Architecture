@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bharatiya Temple Architecture — 3D Digital Museum</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter & Cinzel -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        sandstone: '#d4a373',
+                        terracotta: '#b55239',
+                        granite: '#4a4e54',
+                        gold: '#e0b354',
+                        obsidian: '#0f1115',
+                        panel: '#161920',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1115;
+            color: #e5e7eb;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for sleek museum panels */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(212, 163, 115, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 163, 115, 0.7);
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            cursor: grab;
+        }
+        #canvas-container canvas:active {
+            cursor: grabbing;
+        }
+        .glass-panel {
+            background: rgba(20, 23, 30, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 163, 115, 0.2);
+        }
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(212, 163, 115, 0.22) 0%, rgba(212, 163, 115, 0.04) 100%);
+            border-left: 3px solid #d4a373;
+            color: #f3d5a5;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="glass-panel h-14 px-4 flex items-center justify-between z-30 shrink-0 border-b border-sandstone/20">
+        <div class="flex items-center gap-3 min-w-0">
+            <button id="btn-toggle-sidebar" title="Toggle Navigation Sidebar" class="p-2 rounded-lg bg-white/5 hover:bg-sandstone/20 text-sandstone transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+                </svg>
+            </button>
+            <div class="flex items-center gap-2 truncate">
+                <span class="text-sandstone text-xl">ॐ</span>
+                <div class="truncate">
+                    <h1 class="font-display font-bold text-sm sm:text-base tracking-wide text-amber-100 truncate">Bharatiya Temple Architecture</h1>
+                    <p class="text-[10px] text-gray-400 hidden sm:block">3D Digital Museum • Evolution, Nagara, Dravida, Vesara & Regional Schools</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center / Right Quick Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btn-focus-3d" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-sandstone/20 text-gray-200 border border-white/10 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-sandstone" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <span class="hidden md:inline">3D Focus</span>
+            </button>
+            <button id="btn-open-compare" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-sandstone/20 text-gray-200 border border-white/10 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-sandstone" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/>
+                </svg>
+                <span class="hidden sm:inline">Compare</span>
+            </button>
+            <button id="btn-open-archive" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-sandstone/20 text-gray-200 border border-white/10 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-sandstone" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span class="hidden sm:inline">Archive</span>
+            </button>
+            <button id="btn-open-quiz" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sandstone/20 hover:bg-sandstone/30 text-amber-200 border border-sandstone/40 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Quiz</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="relative flex-1 flex overflow-hidden">
+
+        <!-- Left Navigation Sidebar (Collapsible) -->
+        <aside id="sidebar" class="glass-panel w-72 shrink-0 flex flex-col z-20 transition-all duration-300 border-r border-sandstone/20 h-full overflow-hidden">
+            <div class="p-3 border-b border-white/10">
+                <div class="text-[11px] uppercase tracking-wider text-sandstone/80 font-semibold mb-1.5">Select Gallery Exhibit</div>
+                <input id="search-exhibits" type="text" placeholder="Search style, temple, stage..." class="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-sandstone/50">
+            </div>
+            <div id="exhibit-list" class="flex-1 overflow-y-auto p-2 space-y-3">
+                <!-- Populated by JS -->
+            </div>
+        </aside>
+
+        <!-- Center 3D Viewport -->
+        <main class="relative flex-1 h-full overflow-hidden bg-gradient-to-b from-[#131720] via-[#0e1117] to-[#0a0c10]">
+            <!-- Three.js Canvas Container -->
+            <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+            <!-- Floating Title Pill (Top Left of Canvas) -->
+            <div id="viewport-badge" class="absolute top-3 left-3 z-10 glass-panel rounded-xl px-3.5 py-2 max-w-[85%] sm:max-w-md pointer-events-none">
+                <div class="flex items-center gap-2">
+                    <span id="badge-category" class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-sandstone/20 text-sandstone">Style</span>
+                    <span id="badge-era" class="text-[10px] text-gray-400">5th Century AD</span>
+                </div>
+                <h2 id="badge-title" class="font-display text-sm sm:text-lg font-bold text-amber-100 mt-0.5 leading-tight">Nagara Style — Rekha Prasad</h2>
+                <p id="badge-subtitle" class="text-[11px] text-gray-300 mt-0.5">Curvilinear Shikhara • Amalaka & Kalasha</p>
+            </div>
+
+            <!-- Floating Camera & Explode Controls (Bottom Left of Canvas) -->
+            <div id="viewport-controls" class="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
+                <button onclick="setCameraPreset('iso')" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium hover:bg-sandstone/20 text-gray-200 transition">3D Iso</button>
+                <button onclick="setCameraPreset('front')" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium hover:bg-sandstone/20 text-gray-200 transition">Elevation</button>
+                <button onclick="setCameraPreset('top')" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium hover:bg-sandstone/20 text-gray-200 transition">Ground Plan</button>
+                <button id="btn-explode" onclick="toggleExplode()" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium hover:bg-sandstone/20 text-amber-200 border border-sandstone/30 transition">Explode Layers</button>
+                <button id="btn-autorotate" onclick="toggleAutoRotate()" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium hover:bg-sandstone/20 text-sandstone border border-sandstone/30 transition">Rotate: On</button>
+            </div>
+
+            <!-- Docked Right Inspector Drawer (Collapsible) -->
+            <aside id="inspector" class="glass-panel absolute top-3 right-3 bottom-3 w-80 max-w-[90vw] rounded-2xl flex flex-col z-20 transition-all duration-300 overflow-hidden shadow-2xl">
+                <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-black/20">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-sandstone font-semibold">Component Inspector</span>
+                        <h3 id="inspector-title" class="text-sm font-bold text-white leading-tight">Architectural Notes</h3>
+                    </div>
+                    <button id="btn-close-inspector" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition" title="Collapse Inspector">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Inspector Tabs -->
+                <div class="flex border-b border-white/10 text-xs bg-black/10">
+                    <button id="tab-overview" onclick="switchInspectorTab('overview')" class="flex-1 py-2 font-medium text-sandstone border-b-2 border-sandstone transition">Overview</button>
+                    <button id="tab-parts" onclick="switchInspectorTab('parts')" class="flex-1 py-2 font-medium text-gray-400 hover:text-gray-200 transition">Key Terms</button>
+                </div>
+
+                <!-- Inspector Body -->
+                <div id="inspector-body" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs leading-relaxed text-gray-300">
+                    <!-- Populated by JS -->
+                </div>
+            </aside>
+
+            <!-- Reopen Inspector Pill (when collapsed) -->
+            <button id="btn-open-inspector" class="hidden absolute top-3 right-3 z-20 glass-panel px-3 py-2 rounded-xl text-xs font-medium text-sandstone hover:bg-sandstone/20 transition items-center gap-1.5 shadow-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Inspector</span>
+            </button>
+        </main>
+    </div>
+
+    <!-- Modal: Comparison Matrix (Nagara vs Dravida vs Vesara) -->
+    <div id="modal-compare" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-sandstone/30">
+            <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base sm:text-lg font-bold text-amber-100">Comparison: Nagara vs Dravida vs Vesara</h2>
+                    <p class="text-[11px] text-gray-400">Compiled from pages 12–18 of your study material</p>
+                </div>
+                <button onclick="closeModal('modal-compare')" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-sandstone/30 text-sandstone uppercase text-[11px] tracking-wider">
+                                <th class="py-2.5 pr-4">Feature</th>
+                                <th class="py-2.5 pr-4">Nagara Style (North)</th>
+                                <th class="py-2.5 pr-4">Dravida Style (South)</th>
+                                <th class="py-2.5">Vesara Style (Deccan/Karnataka)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10 text-gray-300">
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Wall Enclosure</td>
+                                <td class="py-2.5 pr-4">Absent (generally no elaborated boundary walls).</td>
+                                <td class="py-2.5 pr-4">Elaborated compound wall with a huge entrance gateway (Gopuram).</td>
+                                <td class="py-2.5">Open ambulatory passageway; blended layout.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Main Tower</td>
+                                <td class="py-2.5 pr-4">Curvilinear <b>Shikhara</b> crowned by stone disc <b>Amalaka</b> & <b>Kalasha</b>.</td>
+                                <td class="py-2.5 pr-4">Stepped pyramidal <b>Vimana</b> topped by a Shikhara/dome.</td>
+                                <td class="py-2.5">Reduced-height storeys arranged in descending order; combines both.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Ground Plan</td>
+                                <td class="py-2.5 pr-4">Square-shaped with projections on 3 sides (crucified shape); Panchayatana style.</td>
+                                <td class="py-2.5 pr-4">Rectangular walled complex with large spacious courtyard.</td>
+                                <td class="py-2.5">Star-shaped or <b>Stellate</b> plan.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Pillars</td>
+                                <td class="py-2.5 pr-4">Not very significant; shallow pillars in early stages.</td>
+                                <td class="py-2.5 pr-4">Pillars play an important role (e.g., Yazhi/Yali carved bases).</td>
+                                <td class="py-2.5">Miniature decorative pillars with standalone artistic value.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Water Tank</td>
+                                <td class="py-2.5 pr-4">Generally absent (Exception: <b>Surya-Kund</b> in Solanki school).</td>
+                                <td class="py-2.5 pr-4">Common feature inside the temple complex.</td>
+                                <td class="py-2.5">Varies by dynasty (Chalukyas, Rashtrakutas, Hoysalas).</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold text-white">Entrance Sculptures</td>
+                                <td class="py-2.5 pr-4">Mithunas and river goddesses <b>Ganga & Yamuna</b>.</td>
+                                <td class="py-2.5 pr-4">Fierce <b>Dwaarpalas</b> (doorkeepers) guarding the temple.</td>
+                                <td class="py-2.5">Rich mythological ornamentation on ceilings and pillars.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Archive (Sun Temples in India & Temples Outside India) -->
+    <div id="modal-archive" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-sandstone/30">
+            <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base sm:text-lg font-bold text-amber-100">Sun Temples & Global Temples Archive</h2>
+                    <p class="text-[11px] text-gray-400">Structured reference tables from pages 14 & 20</p>
+                </div>
+                <button onclick="closeModal('modal-archive')" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div class="flex border-b border-white/10 text-xs px-5 bg-black/20">
+                <button id="archive-tab-sun" onclick="switchArchiveTab('sun')" class="py-2.5 px-4 font-semibold text-sandstone border-b-2 border-sandstone">Sun Temples in India</button>
+                <button id="archive-tab-global" onclick="switchArchiveTab('global')" class="py-2.5 px-4 font-semibold text-gray-400 hover:text-gray-200">Temples Outside India</button>
+            </div>
+            <div id="archive-content" class="p-5 overflow-y-auto">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Exam Quiz Mode -->
+    <div id="modal-quiz" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-sandstone/30">
+            <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base font-bold text-amber-100">Examination Quiz Mode</h2>
+                    <p class="text-[11px] text-gray-400">Test your recall on temple stages, styles, and monuments</p>
+                </div>
+                <button onclick="closeModal('modal-quiz')" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div id="quiz-body" class="p-5 space-y-4">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. STRUCTURED KNOWLEDGE BASE (FROM UPLOADED TEXTBOOK PAGES)
+        // ============================================================
+        const EXHIBITS = [
+            // --- FIVE STAGES OF EVOLUTION (Pages 11-12) ---
+            {
+                id: 'stage-1', group: '5 Stages of Evolution', title: 'Stage 1: Flat-Roofed Square',
+                era: 'Early Gupta Period', category: 'Evolution', modelType: 'stage1',
+                subtitle: 'Square building • Flat roof • Low platform',
+                color: 0xc9a882,
+                description: 'Temple building began during the Gupta Rule with a simple square sanctum and pillared portico.',
+                features: [
+                    'Square building with a flat roof.',
+                    'Portico developed on shallow pillars.',
+                    'Entire structure built upon a low platform.',
+                    'Single entrance, Garbhagriha (sanctum sanctorum), and a Mandapa.'
+                ],
+                examples: ['Vishnu Varaha Temple at Eran (MP)', 'Temple No. 17 at Sanchi (MP)']
+            },
+            {
+                id: 'stage-2', group: '5 Stages of Evolution', title: 'Stage 2: Upraised & Ambulatory',
+                era: 'Gupta Period', category: 'Evolution', modelType: 'stage2',
+                subtitle: 'Higher platform • Covered passageway',
+                color: 0xbfa07a,
+                description: 'Continued features from Stage 1 while introducing elevated platforms and circumambulation.',
+                features: [
+                    'Platforms became higher or upraised.',
+                    'Two-storied temples have been found.',
+                    'Covered ambulatory passageway (Pradakshina Patha) around the Garbhagriha.'
+                ],
+                examples: ['Shiva Temple at Bhumara (MP)', 'Parvati Temple at Nachna Kuthara (MP)']
+            },
+            {
+                id: 'stage-3', group: '5 Stages of Evolution', title: 'Stage 3: Panchayatana & Shikharas',
+                era: 'Late Gupta Period', category: 'Evolution', modelType: 'stage3',
+                subtitle: 'Low square shikhara • 4 subsidiary shrines',
+                color: 0xc29368,
+                description: 'Marked the emergence of shikharas in place of flat roofs and the iconic Panchayatana layout.',
+                features: [
+                    'Emergence of shikharas (still quite low and almost square).',
+                    'Panchayatana style introduced: 4 subsidiary shrines around the main deity temple.'
+                ],
+                examples: ['Dashavatar Temple at Deogarh (UP)', 'Durga Temple at Aihole (Karnataka)']
+            },
+            {
+                id: 'stage-4', group: '5 Stages of Evolution', title: 'Stage 4: Rectangular Shrine',
+                era: 'Transitional', category: 'Evolution', modelType: 'stage4',
+                subtitle: 'Rectangular plan • Barrel-vaulted top',
+                color: 0xd8c3a5,
+                description: 'Similar to earlier stages except the main shrine became notably more rectangular.',
+                features: [
+                    'Main shrine shifted from square to a rectangular ground plan.',
+                    'Often featured an apsidal/barrel-vaulted roofline.'
+                ],
+                examples: ['Ter Temple in Maharashtra', 'Kapoteshwara Temple at Chejarla, Guntur (AP)']
+            },
+            {
+                id: 'stage-5', group: '5 Stages of Evolution', title: 'Stage 5: Circular Temples',
+                era: 'Transitional', category: 'Evolution', modelType: 'stage5',
+                subtitle: 'Circular plan • Shallow projections',
+                color: 0xb89772,
+                description: 'Continued previous features while introducing circular shrines with shallow rectangular projections.',
+                features: [
+                    'Circular temples with shallow rectangular projections.',
+                    'Continuation of earlier structural elements.'
+                ],
+                examples: ['Maniyar Math at Rajgir (Bihar)']
+            },
+
+            // --- NAGARA STYLE & SHIKHARA TYPES (Pages 12-13) ---
+            {
+                id: 'nagara-latina', group: 'Nagara Style (North)', title: 'Rekha Prasad (Latina)',
+                era: '5th Century AD onwards', category: 'Nagara', modelType: 'latina',
+                subtitle: 'Curved inward shikhara • Amalaka & Kalasha',
+                color: 0xd4a373,
+                description: 'The most simple and iconic type of Nagara shikhara. Square base with walls curving inward to a point (Latina).',
+                features: [
+                    'Built on a high platform (Jagati) accessed by stairs.',
+                    'Crucified square ground plan; Panchayatana style followed.',
+                    'Garbhagriha always under the tallest shikhara.',
+                    'Crowned by stone disc Amalaka and pot-shaped Kalasha.'
+                ],
+                examples: ['Sun Temple at Markhera (MP)', 'Sri Jagannath Temple, Puri (Odisha)']
+            },
+            {
+                id: 'nagara-phamsana', group: 'Nagara Style (North)', title: 'Phamsana Type',
+                era: '5th Century AD onwards', category: 'Nagara', modelType: 'phamsana',
+                subtitle: 'Shorter & broader • Pyramidal roof slabs',
+                color: 0xc89a6a,
+                description: 'Shorter but broader structures compared to Rekha Prasad, forming a gentle straight-incline pyramid.',
+                features: [
+                    'Roofs comprise numerous slabs rising upwards in a gentle slope.',
+                    'Slabs meet at a single point over the midpoint of the building.',
+                    'Commonly used for Mandapas / Jagmohans.'
+                ],
+                examples: ['The Jagmohan of Konark Sun Temple (Odisha)']
+            },
+            {
+                id: 'nagara-vallabhi', group: 'Nagara Style (North)', title: 'Vallabhi Type',
+                era: '5th Century AD onwards', category: 'Nagara', modelType: 'vallabhi',
+                subtitle: 'Rectangular • Wagon-vaulted roof',
+                color: 0xb88b58,
+                description: 'Rectangular building with a roof that rises into a vaulted chamber, often called wagon-vaulted buildings.',
+                features: [
+                    'Rectangular ground plan.',
+                    'Vaulted chamber roof resembling an upturned boat or wagon.'
+                ],
+                examples: ['Teli ka Mandir, Gwalior (MP)']
+            },
+
+            // --- NAGARA SUB-SCHOOLS (Pages 14-15) ---
+            {
+                id: 'odisha-school', group: 'Nagara Sub-Schools', title: 'Odisha / Kalinga School',
+                era: '11th–13th Century CE', category: 'Nagara Sub-School', modelType: 'odisha',
+                subtitle: 'Deul + Jagmohan • Boundary wall • Iron girders',
+                color: 0x8f927a,
+                description: 'Developed in eastern India with vertical-rising Shikharas (Deul) curving sharply near the top and bare interiors.',
+                features: [
+                    'Shikhara (Deul) rises vertically before curving inwards at the top.',
+                    'Iron girders used in the porch to provide support instead of pillars.',
+                    'Mandapa known as Jagmohan; Nat Mandir & Bhog Mandir in axial plan.',
+                    'Intricately carved exteriors, usually bare interiors, enclosed by boundary wall.',
+                    'Konark Case Study: Giant Chariot of Sun God with 7 horses & 24 wheels (Chlorite stone).'
+                ],
+                examples: ['Sun Temple, Konark (Black Pagoda)', 'Jagannath Temple, Puri']
+            },
+            {
+                id: 'chandela-school', group: 'Nagara Sub-Schools', title: 'Chandela (Khajuraho) School',
+                era: '10th–11th Century CE', category: 'Nagara Sub-School', modelType: 'chandela',
+                subtitle: 'Mountain-range shikharas • Sandstone',
+                color: 0xd9b38c,
+                description: 'Treated as a single unit with miniature shikharas rising from the central tower like a mountain range.',
+                features: [
+                    'Made of sandstone; both exterior and interior richly carved.',
+                    'Three chambers: Garbhagriha, Mandapa, and Ardha-Mandapa.',
+                    'Built north or east facing on a Panchayatana ground plan.',
+                    'Features sculptures inspired by Vatsyayana\'s Kamasutra (~10% of temple art).'
+                ],
+                examples: ['Kandariya Mahadev Temple', 'Lakshmana Temple', 'Vishvanath Temple (Khajuraho)']
+            },
+            {
+                id: 'solanki-school', group: 'Nagara Sub-Schools', title: 'Solanki School (West)',
+                era: '11th–12th Century CE', category: 'Nagara Sub-School', modelType: 'solanki',
+                subtitle: 'Surya-Kund step tank • Equinox alignment',
+                color: 0xe2c799,
+                description: 'Prominent in Gujarat and Rajasthan, known for minute decorative motifs, dome-like carved ceilings, and stepped water tanks.',
+                features: [
+                    'Presence of a stepped water tank known as Surya-Kund.',
+                    'Garbhagriha and Mandapa connected internally and externally.',
+                    'Materials: Sandstone, black basalt, and soft marble.',
+                    'Mostly east-facing; sun rays strike central shrine directly on Equinoxes.'
+                ],
+                examples: ['Sun Temple at Modhera (Gujarat)']
+            },
+
+            // --- DRAVIDIAN STYLE & DYNASTIES (Pages 15-17) ---
+            {
+                id: 'dravida-chola', group: 'Dravidian Style (South)', title: 'Chola Dravidian Peak',
+                era: '850 AD onwards', category: 'Dravida', modelType: 'dravida',
+                subtitle: 'Soaring Vimana • Gopuram • Compound wall',
+                color: 0x9c7b5a,
+                description: 'Established by Vijayala in 850 AD, bringing Dravidian architecture to its monumental peak with towering Vimanas.',
+                features: [
+                    'Enclosed within an elaborated compound wall with huge front Gopuram.',
+                    'Tower (Vimana) is a stepped pyramid reaching massive heights.',
+                    'Large spacious courtyard; water reservoir common inside complex.',
+                    'Mythical Yazhi carved at pillar bases; Dwaarpalas guard the Garbhagriha.'
+                ],
+                examples: ['Brihadeshwara Temple, Thanjavur', 'Gangaikondacholapuram Temple']
+            },
+            {
+                id: 'pallava', group: 'Dravidian Style (South)', title: 'Pallava Architecture',
+                era: '4th–9th Century CE', category: 'Dravida', modelType: 'pallava',
+                subtitle: '4 Stages: Rock-cut Rathas → Structural temples',
+                color: 0xb0a08d,
+                description: 'Considered the beginning of Dravidian architecture, evolving through Mahendra, Narasimha (Mamalla), Rajasimha, and Nandivarman groups.',
+                features: [
+                    'Stage 1 (Mahendra): Rock-cut pillared halls (mandapas) carved from mountains.',
+                    'Stage 2 (Narasimha/Mamalla): Monolithic free-standing shrines called Rathas.',
+                    'Stage 3 (Rajasimha): Shift from rock-cut to structural stone & mortar temples.',
+                    'Stage 4 (Nandivarman): Declining phase with smaller, less ornamented temples.'
+                ],
+                examples: ['Pancha Rathas, Mahabalipuram', 'Shore Temple, Mahabalipuram', 'Kailashnath Temple, Kanchipuram']
+            },
+
+            // --- VESARA & REGIONAL SCHOOLS (Pages 18-20) ---
+            {
+                id: 'vesara-hoysala', group: 'Vesara & Regional Schools', title: 'Vesara / Hoysala Stellate',
+                era: '543–1300 AD', category: 'Vesara / Hoysala', modelType: 'hoysala',
+                subtitle: 'Star-shaped (Stellate) plan • Soapstone',
+                color: 0x6f7378,
+                description: 'Hybrid Karnataka school blending Nagara and Dravida styles. Under the Hoysalas, intricate stellate plans in soft soapstone flourished.',
+                features: [
+                    'Stellate (star-shaped) ground plan on an upraised platform (Jagati).',
+                    'Multiple shrines around the main shrine with complex projections.',
+                    'Soft soapstone enabled intensive carving inside and outside.',
+                    'Chalukya pillars & domical/square ornamented ceilings.'
+                ],
+                examples: ['Hoysaleshwara Temple, Halebidu', 'Chennakesava Temple, Belur', 'Kailasha Temple, Ellora (Rashtrakuta)']
+            },
+            {
+                id: 'vijayanagara-nayaka', group: 'Vesara & Regional Schools', title: 'Vijayanagara & Nayaka',
+                era: '14th–18th Century AD', category: 'South Regional', modelType: 'nayaka',
+                subtitle: 'Towering Gopurams on all sides • Prakarams',
+                color: 0xc97b63,
+                description: 'Synthesized Chola, Hoysala, Pandya, and Chalukya features with Bijapur Indo-Islamic influence and colossal gateways.',
+                features: [
+                    'Gopurams built on all four sides (climaxed under Nayakas/Madurai school).',
+                    'Kalyana Mandapa dedicated to divine marriage; monolithic Yali pillars.',
+                    'Prakarams: huge roofed ambulatory corridors around the garbhagriha.',
+                    'Introduction of secular buildings inside temple premises.'
+                ],
+                examples: ['Virupaksha Temple, Hampi', 'Vittalaswami Temple', 'Meenakshi Temple, Madurai']
+            },
+            {
+                id: 'kashmir-school', group: 'Vesara & Regional Schools', title: 'Kashmir School',
+                era: 'Karkota & Utpala Dynasties', category: 'Early Medieval', modelType: 'kashmir',
+                subtitle: 'Trefoil arches • Pyramidal roof • Courtyard',
+                color: 0x7c828d,
+                description: 'Developed in Kashmir with notable Gandhara and Greek architectural influences.',
+                features: [
+                    'Cellular layout with enclosed courtyards.',
+                    'Trefoil arches influenced by the Gandhara style.',
+                    'Straight-edged pyramidal roof with column walls.',
+                    'Triangular pediments with Greek inspiration.'
+                ],
+                examples: ['Martand Sun Temple, Mattan', 'Avantiswami Temple', 'Pandrethan Temple']
+            },
+            {
+                id: 'pala-sena', group: 'Vesara & Regional Schools', title: 'Pala & Sena Style (Bengal)',
+                era: '8th–12th Century CE', category: 'Eastern Regional', modelType: 'palasena',
+                subtitle: 'Terracotta bricks • Sloping roof • Large Amalaka',
+                color: 0xb55239,
+                description: 'Pala rulers (Buddhist) built Chaityas, Viharas, and Stupas; Sena rulers (Hindu) built temples with terracotta bricks and lustrous finishes.',
+                features: [
+                    'Extensive use of burnt (terracotta) bricks.',
+                    'Tall curving shikharas with large Amalaka (similar to Odisha style).',
+                    'Sloping roof (Bangla-style curve) and rich lustrous carvings.'
+                ],
+                examples: ['Nalanda & Vikramshila Universities (Pala)', 'Dhakeshwari Temple, Dhaka (Sena)', 'Siddhesvara Temple, Barakar']
+            }
+        ];
+
+        const KEY_TERMS = [
+            { term: 'Garbhagriha', def: 'The main "womb chamber" of the temple where the chief deity resides.' },
+            { term: 'Pradakshina Patha', def: 'The circumambulatory passageway around the Garbhagriha.' },
+            { term: 'Mandapa', def: 'Columned assembly hall for devotees (Ardha Mandapa, Mandapa, Maha Mandapa).' },
+            { term: 'Shikhara / Vimana', def: 'Mountain-like spire. Curvilinear Shikhara in North (Nagara), stepped pyramidal Vimana in South (Dravida).' },
+            { term: 'Amalaka', def: 'Disc-shaped stone placed at the top of northern Shikharas where the Kalasha sits.' },
+            { term: 'Kalasha', def: 'Pot-shaped formation crowning the Amalaka at the temple apex.' },
+            { term: 'Antarala', def: 'Vestibule/transitional tunnel connecting the Garbhagriha and Mandapa.' },
+            { term: 'Jagati', def: 'The raised platform or floor on which the temple is built.' },
+            { term: 'Vahana', def: 'The chief deity’s vehicle housed with the Dhwaj pillar in front of the temple.' }
+        ];
+
+        const SUN_TEMPLES = [
+            { place: 'Sun Temple Modhera, Gujarat', time: '1026–27 CE', by: 'Bhima I of Chalukya dynasty', about: 'UNESCO World Heritage list (2014); famous for Surya-Kund.' },
+            { place: 'Surya Narayan Temple, Arasavalli, AP', time: '7th Century', by: 'Devendra Varma (Kalinga dynasty)', about: 'Panchayatana with Aditya in centre; Ganesha, Siva, Parvati, Vishnu at corners.' },
+            { place: 'Sun Temple Martand, Jammu & Kashmir', time: '8th Century', by: 'Lalitaditya Muktapida (Karkota)', about: 'Recognised as a "Site of national importance" by ASI.' },
+            { place: 'Sun Temple, Katarmal, Almora, Uttarakhand', time: '9th–13th Century', by: 'Katyuri king Katarmalla', about: 'Also known as Badaditya (Baraditya) Temple.' },
+            { place: 'Suryanar Kovil Temple, Tamil Nadu', time: '11th Century', by: 'Kulottunga Choladeva', about: 'One of the Navagraha temples dedicated to the Sun God.' },
+            { place: 'Dakshinaraka Sun Temple, Gaya, Bihar', time: '13th Century', by: 'Prataprudra of Warangal', about: 'Architecture belongs to Magadha Dynasty.' },
+            { place: 'Sun Temple Gwalior, MP', time: '1988', by: 'G.D. Birla (Industrialist)', about: 'Influenced by the famous Sun Temple at Konark.' },
+            { place: 'Suryanarayana Temple, Domlur, Bangalore', time: '1995', by: 'Shri Patel Krishna Reddy', about: 'Represents the Chola style of architecture.' }
+        ];
+
+        const GLOBAL_TEMPLES = [
+            { temple: 'Angkor Wat', country: 'Cambodia', deity: 'Lord Vishnu', by: 'Emperor Suryavarman II' },
+            { temple: 'Prambanan Temple', country: 'Indonesia', deity: 'Hindu Trimurti', by: 'King Rakai Pikatan' },
+            { temple: 'Sri Durga Temple', country: 'Australia', deity: 'Durga Mata', by: 'Shri Durgadevi Devasthanam' },
+            { temple: 'Tanah Lot Temple', country: 'Indonesia', deity: 'Dewa Baruna', by: 'Dang Hyang Nirartha' },
+            { temple: 'Pashupatinath Temple', country: 'Nepal', deity: 'Lord Shiva', by: 'Prachanda Deva' },
+            { temple: 'Sagar Shiv Mandir', country: 'Mauritius', deity: 'Lord Shiva', by: 'The Ghunowa family' },
+            { temple: 'Dhakeshwari Temple', country: 'Bangladesh', deity: 'Durga Mata', by: 'Ballal Sen' },
+            { temple: 'Shri Kali Temple', country: 'Myanmar', deity: 'Goddess Kali', by: 'Tamil Migrants' },
+            { temple: 'Nathlaung Kyaung Temple', country: 'Myanmar', deity: 'Lord Vishnu', by: 'King Anawratha' },
+            { temple: 'Pura Besakih Temple', country: 'Indonesia', deity: 'Lord Shiva', by: 'Gradually built over dynasties' },
+            { temple: 'Erawan Temple', country: 'Thailand', deity: 'Lord Brahma', by: 'Thai Government' },
+            { temple: 'Nallur Kandaswamy Temple', country: 'Sri Lanka', deity: 'Lord Murugan', by: 'Don Juan Ragunatha Maapaana' }
+        ];
+
+        const QUIZ_QUESTIONS = [
+            {
+                q: 'Which stage of temple evolution introduced the Panchayatana style and low square shikharas?',
+                options: ['First Stage', 'Second Stage', 'Third Stage', 'Fourth Stage'],
+                ans: 2,
+                exp: 'In the Third Stage (e.g., Dashavatar Temple at Deogarh), low square shikharas emerged along with the Panchayatana layout of 4 subsidiary shrines.'
+            },
+            {
+                q: 'Which Nagara sub-school is famous for the stepped water tank called "Surya-Kund" and Equinox sun alignment?',
+                options: ['Odisha School', 'Chandela School', 'Solanki School', 'Pala School'],
+                ans: 2,
+                exp: 'The Solanki School (Gujarat/Rajasthan), exemplified by the Modhera Sun Temple, uniquely features a stepped Surya-Kund.'
+            },
+            {
+                q: 'In Odisha school temples, what structural material is used in the porch instead of pillars?',
+                options: ['Soft soapstone', 'Iron girders', 'Terracotta bricks', 'Black basalt'],
+                ans: 1,
+                exp: 'Odisha school temples use iron girders in the porch (Jagmohan) to provide support instead of pillars.'
+            },
+            {
+                q: 'The ground plan of Hoysala temples is distinctively:',
+                options: ['Circular with projections', 'Stellate (Star-shaped)', 'Simple rectangular', 'Crucified only'],
+                ans: 1,
+                exp: 'Hoysala temples (Halebidu, Belur) were built in soft soapstone on a raised Jagati with a complex Stellate (star-shaped) ground plan.'
+            },
+            {
+                q: 'Which dynasty’s architecture features Trefoil arches influenced by Gandhara and triangular pediments with Greek inspiration?',
+                options: ['Chola Dynasty', 'Pallava Dynasty', 'Kashmir School (Karkota/Utpala)', 'Nayaka School'],
+                ans: 2,
+                exp: 'The Kashmir School (e.g., Martand Sun Temple) features cellular layouts, trefoil arches, pyramidal roofs, and triangular pediments.'
+            }
+        ];
+
+        // ============================================================
+        // 2. THREE.JS 3D SCENE & PROCEDURAL TEMPLE BUILDER
+        // ============================================================
+        let scene, camera, renderer, templeGroup;
+        let autoRotate = true;
+        let isExploded = false;
+        let explodeParts = []; // { mesh, baseY, explodeOffset }
+        let currentExhibit = EXHIBITS[5]; // Default: Nagara Latina
+        let isDragging = false;
+        let prevPointer = { x: 0, y: 0 };
+        let orbit = { theta: Math.PI / 4, phi: Math.PI / 3.2, radius: 13 };
+        let targetOrbit = { ...orbit };
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0f1218, 0.025);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Lighting setup (Warm architectural sunset mood)
+            const ambient = new THREE.AmbientLight(0xd4c3a3, 0.55);
+            scene.add(ambient);
+
+            const sun = new THREE.DirectionalLight(0xffedd5, 1.3);
+            sun.position.set(12, 18, 10);
+            sun.castShadow = true;
+            sun.shadow.mapSize.width = 1024;
+            sun.shadow.mapSize.height = 1024;
+            scene.add(sun);
+
+            const rim = new THREE.DirectionalLight(0x6384b8, 0.45);
+            rim.position.set(-10, 8, -10);
+            scene.add(rim);
+
+            // Subtle museum pedestal grid
+            const grid = new THREE.GridHelper(28, 28, 0x3b3328, 0x1e222b);
+            grid.position.y = -0.02;
+            scene.add(grid);
+
+            templeGroup = new THREE.Group();
+            scene.add(templeGroup);
+
+            // Pointer controls (Mouse & Touch)
+            const dom = renderer.domElement;
+            dom.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevPointer = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevPointer.x;
+                const dy = e.clientY - prevPointer.y;
+                targetOrbit.theta -= dx * 0.008;
+                targetOrbit.phi = Math.max(0.2, Math.min(Math.PI / 2.05, targetOrbit.phi - dy * 0.008));
+                prevPointer = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', () => isDragging = false);
+            dom.addEventListener('wheel', (e) => {
+                targetOrbit.radius = Math.max(6, Math.min(26, targetOrbit.radius + e.deltaY * 0.012));
+            }, { passive: true });
+
+            window.addEventListener('resize', onResize);
+
+            // Build initial model
+            selectExhibit(currentExhibit.id);
+            animate();
+        }
+
+        function onResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function addPart(mesh, explodeOffset = 0) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            templeGroup.add(mesh);
+            explodeParts.push({ mesh, baseY: mesh.position.y, explodeOffset });
+            return mesh;
+        }
+
+        function makeMat(color, roughness = 0.85, metalness = 0.05) {
+            return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+        }
+
+        function clearTemple() {
+            while (templeGroup.children.length > 0) {
+                templeGroup.remove(templeGroup.children[0]);
+            }
+            explodeParts = [];
+        }
+
+        function buildTempleModel(exhibit) {
+            clearTemple();
+            const stone = makeMat(exhibit.color);
+            const darkStone = makeMat(new THREE.Color(exhibit.color).multiplyScalar(0.72));
+            const gold = makeMat(0xe0b354, 0.35, 0.7);
+            const water = makeMat(0x2d6a7a, 0.2, 0.4);
+
+            // Helper: Jagati (Platform)
+            function buildJagati(w = 6, h = 0.5, d = 6) {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), darkStone);
+                m.position.y = h / 2;
+                addPart(m, 0);
+                // Steps
+                const steps = new THREE.Mesh(new THREE.BoxGeometry(1.4, h * 0.7, 0.8), darkStone);
+                steps.position.set(0, h * 0.35, d / 2 + 0.35);
+                addPart(steps, 0);
+                return h;
+            }
+
+            // Helper: Amalaka & Kalasha
+            function buildCrown(y, scale = 1) {
+                const amalaka = new THREE.Mesh(new THREE.CylinderGeometry(0.65 * scale, 0.65 * scale, 0.25 * scale, 16), gold);
+                amalaka.position.y = y + 0.12 * scale;
+                addPart(amalaka, 2.8);
+                const kalasha = new THREE.Mesh(new THREE.ConeGeometry(0.28 * scale, 0.65 * scale, 12), gold);
+                kalasha.position.y = y + 0.55 * scale;
+                addPart(kalasha, 3.6);
+            }
+
+            // Helper: Curvilinear Nagara Shikhara
+            function buildLatinaShikhara(startY, baseW = 2.6, height = 4.2, x = 0, z = 0) {
+                const layers = 8;
+                const layerH = height / layers;
+                for (let i = 0; i < layers; i++) {
+                    const t = i / layers;
+                    const curve = Math.cos(t * Math.PI * 0.42);
+                    const w = baseW * curve;
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(w, layerH + 0.02, w), stone);
+                    m.position.set(x, startY + i * layerH + layerH / 2, z);
+                    addPart(m, 1.4 + i * 0.12);
+                }
+                return startY + height;
+            }
+
+            switch (exhibit.modelType) {
+                case 'stage1': {
+                    const y = buildJagati(4.8, 0.4, 5.2);
+                    const cella = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.8), stone);
+                    cella.position.set(0, y + 1.1, -0.4);
+                    addPart(cella, 0.6);
+                    // Flat roof overhang
+                    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.25, 4.2), darkStone);
+                    roof.position.set(0, y + 2.32, 0.2);
+                    addPart(roof, 1.5);
+                    // Shallow portico pillars
+                    [-1.1, -0.4, 0.4, 1.1].forEach(px => {
+                        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.2, 8), darkStone);
+                        p.position.set(px, y + 1.1, 1.9);
+                        addPart(p, 0.6);
+                    });
+                    break;
+                }
+                case 'stage2': {
+                    const y = buildJagati(5.6, 1.1, 5.6);
+                    // Covered ambulatory outer wall
+                    const outer = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.0, 4.2), darkStone);
+                    outer.position.set(0, y + 1.0, 0);
+                    addPart(outer, 0.5);
+                    // Inner garbhagriha (two-storied hint)
+                    const inner = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 2.2), stone);
+                    inner.position.set(0, y + 1.6, 0);
+                    addPart(inner, 1.2);
+                    const roof2 = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.3, 2.5), darkStone);
+                    roof2.position.set(0, y + 3.35, 0);
+                    addPart(roof2, 2.0);
+                    break;
+                }
+                case 'stage3': {
+                    const y = buildJagati(7.2, 0.7, 7.2);
+                    // Main shrine + low square shikhara
+                    const main = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.0, 2.4), stone);
+                    main.position.set(0, y + 1.0, 0);
+                    addPart(main, 0.5);
+                    const topY = buildLatinaShikhara(y + 2.0, 2.2, 2.2, 0, 0);
+                    buildCrown(topY, 0.7);
+                    // 4 subsidiary Panchayatana shrines
+                    [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]].forEach(([sx, sz]) => {
+                        const sub = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), darkStone);
+                        sub.position.set(sx, y + 0.55, sz);
+                        addPart(sub, 0.4);
+                        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.9, 4), stone);
+                        cap.rotation.y = Math.PI / 4;
+                        cap.position.set(sx, y + 1.55, sz);
+                        addPart(cap, 1.0);
+                    });
+                    break;
+                }
+                case 'stage4': {
+                    const y = buildJagati(5.0, 0.6, 6.8);
+                    const rect = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 4.6), stone);
+                    rect.position.set(0, y + 1.1, 0);
+                    addPart(rect, 0.6);
+                    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 4.6, 16, 1, false, 0, Math.PI), darkStone);
+                    barrel.rotation.z = Math.PI / 2;
+                    barrel.rotation.y = Math.PI / 2;
+                    barrel.position.set(0, y + 2.2, 0);
+                    addPart(barrel, 1.6);
+                    break;
+                }
+                case 'stage5': {
+                    const y = buildJagati(5.4, 0.6, 5.4);
+                    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, 2.4, 24), stone);
+                    cyl.position.set(0, y + 1.2, 0);
+                    addPart(cyl, 0.6);
+                    // Shallow rectangular projections
+                    [[0, 1.9], [0, -1.9], [1.9, 0], [-1.9, 0]].forEach(([px, pz]) => {
+                        const proj = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, 0.9), darkStone);
+                        proj.position.set(px, y + 1.1, pz);
+                        addPart(proj, 0.6);
+                    });
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.85, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), darkStone);
+                    dome.position.set(0, y + 2.4, 0);
+                    addPart(dome, 1.6);
+                    break;
+                }
+                case 'phamsana': {
+                    const y = buildJagati(6.2, 0.7, 6.2);
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 4.4), stone);
+                    base.position.set(0, y + 0.9, 0);
+                    addPart(base, 0.5);
+                    for (let i = 0; i < 7; i++) {
+                        const w = 4.6 - i * 0.55;
+                        const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.32, w), i % 2 === 0 ? stone : darkStone);
+                        slab.position.set(0, y + 1.95 + i * 0.32, 0);
+                        addPart(slab, 1.0 + i * 0.15);
+                    }
+                    buildCrown(y + 4.2, 0.8);
+                    break;
+                }
+                case 'vallabhi': {
+                    const y = buildJagati(5.8, 0.7, 7.0);
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 4.8), stone);
+                    base.position.set(0, y + 1.1, 0);
+                    addPart(base, 0.5);
+                    const vault = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 4.8, 12), darkStone);
+                    vault.rotation.x = Math.PI / 2;
+                    vault.scale.set(1, 1, 0.85);
+                    vault.position.set(0, y + 2.8, 0);
+                    addPart(vault, 1.5);
+                    break;
+                }
+                case 'odisha': {
+                    const y = buildJagati(8.0, 0.9, 6.0);
+                    // Deul
+                    const deulBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), stone);
+                    deulBase.position.set(-1.6, y + 1.3, 0);
+                    addPart(deulBase, 0.5);
+                    const topY = buildLatinaShikhara(y + 2.6, 2.5, 4.0, -1.6, 0);
+                    const am = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 16), gold);
+                    am.position.set(-1.6, topY + 0.15, 0);
+                    addPart(am, 2.8);
+                    // Jagmohan (Phamsana)
+                    const jagBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.8, 2.8), darkStone);
+                    jagBase.position.set(1.4, y + 0.9, 0);
+                    addPart(jagBase, 0.5);
+                    for (let i = 0; i < 5; i++) {
+                        const w = 2.9 - i * 0.42;
+                        const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, w), stone);
+                        s.position.set(1.4, y + 1.9 + i * 0.28, 0);
+                        addPart(s, 1.2 + i * 0.1);
+                    }
+                    // Konark Chariot wheel hint
+                    [-2.2, 0, 2.2].forEach(wx => {
+                        const wh = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.1, 8, 18), darkStone);
+                        wh.position.set(wx, y * 0.6, 3.05);
+                        addPart(wh, 0);
+                    });
+                    break;
+                }
+                case 'chandela': {
+                    const y = buildJagati(7.6, 0.9, 6.2);
+                    // Main central tower
+                    const cBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.8), stone);
+                    cBase.position.set(-1.4, y + 1.1, 0);
+                    addPart(cBase, 0.5);
+                    const topY = buildLatinaShikhara(y + 2.2, 2.6, 4.6, -1.4, 0);
+                    buildCrown(topY, 0.8);
+                    // Miniature urushringa cluster
+                    [[-2.5, 0], [-0.3, 0], [-1.4, 1.2], [-1.4, -1.2]].forEach(([ux, uz]) => {
+                        buildLatinaShikhara(y + 1.8, 1.1, 2.4, ux, uz);
+                    });
+                    // Mandapa & Ardha-Mandapa
+                    const m1 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 2.2), stone);
+                    m1.position.set(1.0, y + 0.9, 0);
+                    addPart(m1, 0.5);
+                    const m1Roof = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.8, 4), darkStone);
+                    m1Roof.rotation.y = Math.PI / 4;
+                    m1Roof.position.set(1.0, y + 2.7, 0);
+                    addPart(m1Roof, 1.4);
+                    const m2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.6), darkStone);
+                    m2.position.set(2.6, y + 0.7, 0);
+                    addPart(m2, 0.4);
+                    break;
+                }
+                case 'solanki': {
+                    const y = buildJagati(6.2, 0.7, 5.2);
+                    const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.0, 2.4), stone);
+                    sBase.position.set(-1.0, y + 1.0, 0);
+                    addPart(sBase, 0.5);
+                    const topY = buildLatinaShikhara(y + 2.0, 2.2, 3.2, -1.0, 0);
+                    buildCrown(topY, 0.7);
+                    const mandapa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), stone);
+                    mandapa.position.set(1.4, y + 0.8, 0);
+                    addPart(mandapa, 0.5);
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), darkStone);
+                    dome.position.set(1.4, y + 1.6, 0);
+                    addPart(dome, 1.4);
+                    // Surya-Kund step tank in front
+                    const tankBorder = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 2.8), darkStone);
+                    tankBorder.position.set(0, 0.17, 4.4);
+                    addPart(tankBorder, 0);
+                    const tankWater = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.38, 2.2), water);
+                    tankWater.position.set(0, 0.17, 4.4);
+                    addPart(tankWater, 0);
+                    break;
+                }
+                case 'dravida':
+                case 'nayaka': {
+                    // Compound enclosure wall
+                    const wall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.1, 8.2), darkStone);
+                    wall.position.y = 0.55;
+                    addPart(wall, 0);
+                    const courtyard = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.14, 7.5), makeMat(0x2a2d34));
+                    courtyard.position.y = 0.55;
+                    addPart(courtyard, 0);
+                    // Monumental Gopuram at entrance
+                    const gopBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 1.5), stone);
+                    gopBase.position.set(0, 1.1, 3.9);
+                    addPart(gopBase, 0.4);
+                    for (let i = 0; i < 4; i++) {
+                        const t = new THREE.Mesh(new THREE.BoxGeometry(2.6 - i * 0.4, 0.55, 1.3 - i * 0.2), i % 2 === 0 ? gold : stone);
+                        t.position.set(0, 2.4 + i * 0.55, 3.9);
+                        addPart(t, 0.8 + i * 0.15);
+                    }
+                    // Stepped Pyramidal Vimana
+                    const vBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.0, 3.2), stone);
+                    vBase.position.set(0, 1.8, -1.2);
+                    addPart(vBase, 0.6);
+                    for (let i = 0; i < 7; i++) {
+                        const w = 3.0 - i * 0.35;
+                        const tier = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, w), i % 2 === 0 ? stone : darkStone);
+                        tier.position.set(0, 3.0 + i * 0.55, -1.2);
+                        addPart(tier, 1.2 + i * 0.15);
+                    }
+                    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), gold);
+                    finial.position.set(0, 7.1, -1.2);
+                    addPart(finial, 3.0);
+                    break;
+                }
+                case 'pallava': {
+                    // Cluster of Pancha Rathas (monolithic)
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.3, 5.2), darkStone);
+                    base.position.y = 0.15;
+                    addPart(base, 0);
+                    [-2.6, 0, 2.6].forEach((x, idx) => {
+                        const h = idx === 1 ? 2.6 : 1.9;
+                        const r = new THREE.Mesh(new THREE.BoxGeometry(1.7, h, 2.1), stone);
+                        r.position.set(x, 0.3 + h / 2, 0);
+                        addPart(r, 0.5);
+                        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.4, 4), darkStone);
+                        cap.rotation.y = Math.PI / 4;
+                        cap.position.set(x, 0.3 + h + 0.7, 0);
+                        addPart(cap, 1.4);
+                    });
+                    break;
+                }
+                case 'hoysala': {
+                    // Stellate (Star-shaped) Jagati
+                    const star = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.8, 12), darkStone);
+                    star.position.y = 0.4;
+                    addPart(star, 0);
+                    // Star-shaped sanctum (rotated overlapping squares)
+                    for (let a = 0; a < 4; a++) {
+                        const sq = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 3.2), stone);
+                        sq.rotation.y = (a * Math.PI) / 8;
+                        sq.position.y = 1.9;
+                        addPart(sq, 0.6);
+                    }
+                    // Stellate Vimana
+                    for (let i = 0; i < 5; i++) {
+                        const sc = 1 - i * 0.16;
+                        const st = new THREE.Mesh(new THREE.CylinderGeometry(1.8 * sc, 2.0 * sc, 0.5, 12), i % 2 === 0 ? stone : darkStone);
+                        st.position.y = 3.2 + i * 0.5;
+                        addPart(st, 1.3 + i * 0.15);
+                    }
+                    buildCrown(5.7, 0.7);
+                    break;
+                }
+                case 'kashmir': {
+                    const y = buildJagati(7.0, 0.8, 6.2);
+                    const cell = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.4, 3.0), stone);
+                    cell.position.y = y + 1.2;
+                    addPart(cell, 0.6);
+                    // Straight-edged steep pyramidal roof
+                    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 3.0, 4), darkStone);
+                    roof.rotation.y = Math.PI / 4;
+                    roof.position.y = y + 3.9;
+                    addPart(roof, 1.8);
+                    // Courtyard enclosure hint
+                    [-2.8, 2.8].forEach(cx => {
+                        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, 5.2), darkStone);
+                        wall.position.set(cx, y + 0.7, 0);
+                        addPart(wall, 0.2);
+                    });
+                    break;
+                }
+                case 'palasena': {
+                    const y = buildJagati(6.2, 0.6, 5.8);
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.0, 3.0), stone);
+                    base.position.set(0, y + 1.0, 0);
+                    addPart(base, 0.5);
+                    const topY = buildLatinaShikhara(y + 2.0, 2.8, 4.0, 0, 0);
+                    // Extra large Amalaka characteristic of Pala/Sena
+                    const bigAmalaka = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.45, 20), gold);
+                    bigAmalaka.position.y = topY + 0.2;
+                    addPart(bigAmalaka, 2.8);
+                    break;
+                }
+                default: {
+                    const y = buildJagati(6.4, 0.8, 6.4);
+                    const garbhagriha = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.8), stone);
+                    garbhagriha.position.set(-0.8, y + 1.1, 0);
+                    addPart(garbhagriha, 0.6);
+                    const topY = buildLatinaShikhara(y + 2.2, 2.6, 4.2, -0.8, 0);
+                    buildCrown(topY, 0.85);
+                    const mandapa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), darkStone);
+                    mandapa.position.set(1.7, y + 0.8, 0);
+                    addPart(mandapa, 0.5);
+                    const mRoof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.3, 4), stone);
+                    mRoof.rotation.y = Math.PI / 4;
+                    mRoof.position.set(1.7, y + 2.25, 0);
+                    addPart(mRoof, 1.4);
+                    break;
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (autoRotate && !isDragging) {
+                targetOrbit.theta += 0.003;
+            }
+            // Smooth orbit interpolation
+            orbit.theta += (targetOrbit.theta - orbit.theta) * 0.08;
+            orbit.phi += (targetOrbit.phi - orbit.phi) * 0.08;
+            orbit.radius += (targetOrbit.radius - orbit.radius) * 0.08;
+
+            camera.position.x = orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+            camera.position.y = orbit.radius * Math.cos(orbit.phi) + 2.0;
+            camera.position.z = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+            camera.lookAt(0, 2.2, 0);
+
+            // Smooth explode layer animation
+            explodeParts.forEach(p => {
+                const targetY = isExploded ? p.baseY + p.explodeOffset : p.baseY;
+                p.mesh.position.y += (targetY - p.mesh.position.y) * 0.1;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Camera Presets
+        window.setCameraPreset = function(mode) {
+            if (mode === 'iso') {
+                targetOrbit = { theta: Math.PI / 4, phi: Math.PI / 3.2, radius: 13 };
+            } else if (mode === 'front') {
+                targetOrbit = { theta: 0, phi: Math.PI / 2.2, radius: 13 };
+            } else if (mode === 'top') {
+                targetOrbit = { theta: 0, phi: 0.22, radius: 15 };
+            }
+        };
+
+        window.toggleExplode = function() {
+            isExploded = !isExploded;
+            const btn = document.getElementById('btn-explode');
+            btn.textContent = isExploded ? 'Assemble Layers' : 'Explode Layers';
+            btn.classList.toggle('bg-sandstone/30', isExploded);
+        };
+
+        window.toggleAutoRotate = function() {
+            autoRotate = !autoRotate;
+            document.getElementById('btn-autorotate').textContent = `Rotate: ${autoRotate ? 'On' : 'Off'}`;
+        };
+
+        // ============================================================
+        // 3. UI RENDERING & INTERACTIONS
+        // ============================================================
+        let activeInspectorTab = 'overview';
+
+        function renderSidebar(filter = '') {
+            const list = document.getElementById('exhibit-list');
+            list.innerHTML = '';
+            const groups = {};
+            EXHIBITS.forEach(ex => {
+                if (filter && !(ex.title + ex.group + ex.subtitle + ex.examples.join(' ')).toLowerCase().includes(filter.toLowerCase())) {
+                    return;
+                }
+                if (!groups[ex.group]) groups[ex.group] = [];
+                groups[ex.group].push(ex);
+            });
+
+            Object.keys(groups).forEach(groupName => {
+                const section = document.createElement('div');
+                const heading = document.createElement('div');
+                heading.className = 'text-[10px] uppercase tracking-wider font-semibold text-gray-500 px-2 mb-1';
+                heading.textContent = groupName;
+                section.appendChild(heading);
+
+                groups[groupName].forEach(ex => {
+                    const btn = document.createElement('button');
+                    btn.className = `nav-item w-full text-left px-3 py-2 rounded-lg text-xs transition hover:bg-white/5 mb-0.5 ${ex.id === currentExhibit.id ? 'active' : 'text-gray-300'}`;
+                    btn.innerHTML = `<div class="font-medium leading-snug">${ex.title}</div><div class="text-[10px] text-gray-500 truncate">${ex.era}</div>`;
+                    btn.onclick = () => selectExhibit(ex.id);
+                    section.appendChild(btn);
+                });
+                list.appendChild(section);
+            });
+        }
+
+        function selectExhibit(id) {
+            const ex = EXHIBITS.find(e => e.id === id);
+            if (!ex) return;
+            currentExhibit = ex;
+            buildTempleModel(ex);
+            renderSidebar(document.getElementById('search-exhibits').value);
+
+            // Update Viewport Badge
+            document.getElementById('badge-category').textContent = ex.category;
+            document.getElementById('badge-era').textContent = ex.era;
+            document.getElementById('badge-title').textContent = ex.title;
+            document.getElementById('badge-subtitle').textContent = ex.subtitle;
+
+            renderInspector();
+        }
+
+        window.switchInspectorTab = function(tab) {
+            activeInspectorTab = tab;
+            const tOv = document.getElementById('tab-overview');
+            const tPt = document.getElementById('tab-parts');
+            if (tab === 'overview') {
+                tOv.className = 'flex-1 py-2 font-medium text-sandstone border-b-2 border-sandstone transition';
+                tPt.className = 'flex-1 py-2 font-medium text-gray-400 hover:text-gray-200 transition';
+            } else {
+                tPt.className = 'flex-1 py-2 font-medium text-sandstone border-b-2 border-sandstone transition';
+                tOv.className = 'flex-1 py-2 font-medium text-gray-400 hover:text-gray-200 transition';
+            }
+            renderInspector();
+        };
+
+        function renderInspector() {
+            const body = document.getElementById('inspector-body');
+            if (activeInspectorTab === 'overview') {
+                document.getElementById('inspector-title').textContent = currentExhibit.title;
+                body.innerHTML = `
+                    <div class="animate-fade space-y-4">
+                        <p class="text-gray-200">${currentExhibit.description}</p>
+                        <div>
+                            <h4 class="text-[11px] uppercase tracking-wider text-sandstone font-semibold mb-1.5">Salient Features</h4>
+                            <ul class="space-y-1.5 list-disc list-inside text-gray-300">
+                                ${currentExhibit.features.map(f => `<li>${f}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="p-3 rounded-xl bg-black/30 border border-white/10">
+                            <h4 class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold mb-1">Key Examples</h4>
+                            <ul class="space-y-1 text-gray-300">
+                                ${currentExhibit.examples.map(e => `<li class="flex items-start gap-1.5"><span class="text-sandstone">•</span><span>${e}</span></li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            } else {
+                document.getElementById('inspector-title').textContent = 'Basic Components (Hindu Temples)';
+                body.innerHTML = `
+                    <div class="animate-fade space-y-2.5">
+                        ${KEY_TERMS.map(k => `
+                            <div class="p-2.5 rounded-xl bg-black/25 border border-white/5 hover:border-sandstone/30 transition">
+                                <div class="font-semibold text-sandstone text-xs">${k.term}</div>
+                                <div class="text-gray-300 text-[11px] mt-0.5">${k.def}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        // Archive Tabs
+        window.switchArchiveTab = function(tab) {
+            const btnSun = document.getElementById('archive-tab-sun');
+            const btnGlobal = document.getElementById('archive-tab-global');
+            const content = document.getElementById('archive-content');
+            if (tab === 'sun') {
+                btnSun.className = 'py-2.5 px-4 font-semibold text-sandstone border-b-2 border-sandstone';
+                btnGlobal.className = 'py-2.5 px-4 font-semibold text-gray-400 hover:text-gray-200';
+                content.innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-sandstone/30 text-sandstone uppercase text-[10px]">
+                                    <th class="py-2 pr-3">Place</th>
+                                    <th class="py-2 pr-3">Period</th>
+                                    <th class="py-2 pr-3">Built By</th>
+                                    <th class="py-2">Key Note</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10 text-gray-300">
+                                ${SUN_TEMPLES.map(s => `
+                                    <tr>
+                                        <td class="py-2 pr-3 font-medium text-white">${s.place}</td>
+                                        <td class="py-2 pr-3">${s.time}</td>
+                                        <td class="py-2 pr-3">${s.by}</td>
+                                        <td class="py-2">${s.about}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else {
+                btnGlobal.className = 'py-2.5 px-4 font-semibold text-sandstone border-b-2 border-sandstone';
+                btnSun.className = 'py-2.5 px-4 font-semibold text-gray-400 hover:text-gray-200';
+                content.innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-sandstone/30 text-sandstone uppercase text-[10px]">
+                                    <th class="py-2 pr-3">Temple</th>
+                                    <th class="py-2 pr-3">Country</th>
+                                    <th class="py-2 pr-3">Main Deity</th>
+                                    <th class="py-2">Built By</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10 text-gray-300">
+                                ${GLOBAL_TEMPLES.map(g => `
+                                    <tr>
+                                        <td class="py-2 pr-3 font-medium text-white">${g.temple}</td>
+                                        <td class="py-2 pr-3">${g.country}</td>
+                                        <td class="py-2 pr-3">${g.deity}</td>
+                                        <td class="py-2">${g.by}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        };
+
+        // Quiz Mode
+        let quizIdx = 0;
+        let quizScore = 0;
+
+        function renderQuiz() {
+            const body = document.getElementById('quiz-body');
+            if (quizIdx >= QUIZ_QUESTIONS.length) {
+                body.innerHTML = `
+                    <div class="text-center py-6 space-y-3">
+                        <div class="text-3xl font-display font-bold text-amber-200">${quizScore} / ${QUIZ_QUESTIONS.length}</div>
+                        <p class="text-sm text-gray-300">Examination Drill Complete!</p>
+                        <button onclick="quizIdx=0; quizScore=0; renderQuiz();" class="px-4 py-2 rounded-xl bg-sandstone/20 hover:bg-sandstone/30 text-amber-200 text-xs font-semibold border border-sandstone/40">Restart Quiz</button>
+                    </div>
+                `;
+                return;
+            }
+            const item = QUIZ_QUESTIONS[quizIdx];
+            body.innerHTML = `
+                <div class="space-y-3 animate-fade">
+                    <div class="flex justify-between text-[11px] text-gray-400">
+                        <span>Question ${quizIdx + 1} of ${QUIZ_QUESTIONS.length}</span>
+                        <span>Score: ${quizScore}</span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white leading-relaxed">${item.q}</h3>
+                    <div class="space-y-2">
+                        ${item.options.map((opt, i) => `
+                            <button onclick="answerQuiz(${i})" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-sandstone/20 border border-white/10 text-xs text-gray-200 transition">${opt}</button>
+                        `).join('')}
+                    </div>
+                    <div id="quiz-feedback" class="hidden p-3 rounded-xl text-xs"></div>
+                </div>
+            `;
+        }
+
+        window.answerQuiz = function(choice) {
+            const item = QUIZ_QUESTIONS[quizIdx];
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+            if (choice === item.ans) {
+                quizScore++;
+                fb.className = 'p-3 rounded-xl text-xs bg-emerald-500/20 border border-emerald-500/40 text-emerald-200';
+                fb.innerHTML = `<strong>Correct!</strong> ${item.exp} <div class="mt-2"><button onclick="quizIdx++; renderQuiz();" class="underline font-semibold">Next Question →</button></div>`;
+            } else {
+                fb.className = 'p-3 rounded-xl text-xs bg-rose-500/20 border border-rose-500/40 text-rose-200';
+                fb.innerHTML = `<strong>Not quite.</strong> ${item.exp} <div class="mt-2"><button onclick="quizIdx++; renderQuiz();" class="underline font-semibold">Next Question →</button></div>`;
+            }
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        // Wire up top controls & collapsible drawers
+        document.getElementById('btn-toggle-sidebar').onclick = () => {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('hidden');
+            setTimeout(onResize, 50);
+        };
+        document.getElementById('btn-close-inspector').onclick = () => {
+            document.getElementById('inspector').classList.add('hidden');
+            document.getElementById('btn-open-inspector').classList.remove('hidden');
+            document.getElementById('btn-open-inspector').classList.add('flex');
+        };
+        document.getElementById('btn-open-inspector').onclick = () => {
+            document.getElementById('inspector').classList.remove('hidden');
+            document.getElementById('btn-open-inspector').classList.add('hidden');
+            document.getElementById('btn-open-inspector').classList.remove('flex');
+        };
+        document.getElementById('btn-focus-3d').onclick = () => {
+            const sb = document.getElementById('sidebar');
+            const ins = document.getElementById('inspector');
+            const openBtn = document.getElementById('btn-open-inspector');
+            const hideAll = !sb.classList.contains('hidden') || !ins.classList.contains('hidden');
+            sb.classList.toggle('hidden', hideAll);
+            ins.classList.toggle('hidden', hideAll);
+            openBtn.classList.toggle('hidden', !hideAll);
+            openBtn.classList.toggle('flex', hideAll);
+            setTimeout(onResize, 50);
+        };
+        document.getElementById('btn-open-compare').onclick = () => document.getElementById('modal-compare').classList.remove('hidden');
+        document.getElementById('btn-open-archive').onclick = () => {
+            switchArchiveTab('sun');
+            document.getElementById('modal-archive').classList.remove('hidden');
+        };
+        document.getElementById('btn-open-quiz').onclick = () => {
+            quizIdx = 0; quizScore = 0;
+            renderQuiz();
+            document.getElementById('modal-quiz').classList.remove('hidden');
+        };
+        document.getElementById('search-exhibits').oninput = (e) => renderSidebar(e.target.value);
+
+        // Start on window load
+        window.onload = function() {
+            renderSidebar();
+            init3D();
+        };
+    </script>
+</body>
+</html>
